@@ -59,9 +59,6 @@
                     "help": "Can stay empty if the server has only one account",
                     "command": "getAccounts",
                     "jsonData": "{\"url\": \"${data.url}\"}",
-                    "alsoDependsOn": [
-                        "url"
-                    ],
                     "freeSolo": true,
                     "noTranslation": true,
                     "newLine": true,
@@ -205,7 +202,12 @@
                             "width": "12%",
                             "default": false
                         }
-                    ]
+                    ],
+                    "useCardFor": [
+                        "xs",
+                        "sm"
+                    ],
+                    "titleAttribute": "name"
                 },
                 "noteToSelf": {
                     "type": "checkbox",

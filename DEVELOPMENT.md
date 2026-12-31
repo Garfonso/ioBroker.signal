@@ -6,7 +6,7 @@ Rules for contributions (also for AI agents) are in [AGENTS.md](AGENTS.md).
 
 ```bash
 npm install
-npm run dev-server -- setup
+npm run dev-server -- setup --adminPort 8110
 npm run dev-server -- watch
 ```
 
