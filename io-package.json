@@ -4,17 +4,17 @@
         "version": "0.0.1",
         "news": {
             "0.0.1": {
-                "en": "initial release",
-                "de": "Erstveröffentlichung",
-                "ru": "Начальная версия",
-                "pt": "lançamento inicial",
-                "nl": "Eerste uitgave",
-                "fr": "Première version",
-                "it": "Versione iniziale",
-                "es": "Versión inicial",
-                "pl": "Pierwsze wydanie",
-                "uk": "Початкова версія",
-                "zh-cn": "首次出版"
+                "en": "First release: sends texts, pictures, files and questions to Signal users and groups and receives their messages\nioBroker can be controlled from the chat with text2command, smart-text2command, the assistant or `/state`\nNeeds a signal-cli-rest-api server. The adapter can run it in Docker",
+                "de": "Erste Version: sendet Texte, Bilder, Dateien und Fragen an Signal-Benutzer und -Gruppen und empfängt ihre Nachrichten\nioBroker lässt sich aus dem Chat mit text2command, smart-text2command, dem Assistenten oder `/state` steuern\nBenötigt einen signal-cli-rest-api-Server. Der Adapter kann ihn in Docker ausführen",
+                "ru": "Первая версия: отправляет тексты, изображения, файлы и вопросы пользователям и группам Signal и получает их сообщения\nioBroker можно управлять из чата через text2command, smart-text2command, ассистента или `/state`\nТребуется сервер signal-cli-rest-api. Адаптер может запускать его в Docker",
+                "pt": "Primeira versão: envia textos, imagens, arquivos e perguntas para usuários e grupos do Signal e recebe as mensagens deles\nO ioBroker pode ser controlado pelo chat com text2command, smart-text2command, o assistente ou `/state`\nRequer um servidor signal-cli-rest-api. O adaptador pode executá-lo no Docker",
+                "nl": "Eerste versie: stuurt teksten, afbeeldingen, bestanden en vragen naar Signal-gebruikers en -groepen en ontvangt hun berichten\nioBroker kan vanuit de chat worden bediend met text2command, smart-text2command, de assistent of `/state`\nVereist een signal-cli-rest-api-server. De adapter kan deze in Docker uitvoeren",
+                "fr": "Première version : envoie des textes, des images, des fichiers et des questions aux utilisateurs et groupes Signal et reçoit leurs messages\nioBroker peut être commandé depuis le chat avec text2command, smart-text2command, l'assistant ou `/state`\nNécessite un serveur signal-cli-rest-api. L'adaptateur peut l'exécuter dans Docker",
+                "it": "Prima versione: invia testi, immagini, file e domande a utenti e gruppi Signal e riceve i loro messaggi\nioBroker può essere controllato dalla chat con text2command, smart-text2command, l'assistente o `/state`\nRichiede un server signal-cli-rest-api. L'adattatore può eseguirlo in Docker",
+                "es": "Primera versión: envía textos, imágenes, archivos y preguntas a usuarios y grupos de Signal y recibe sus mensajes\nioBroker se puede controlar desde el chat con text2command, smart-text2command, el asistente o `/state`\nRequiere un servidor signal-cli-rest-api. El adaptador puede ejecutarlo en Docker",
+                "pl": "Pierwsza wersja: wysyła teksty, obrazy, pliki i pytania do użytkowników i grup Signal oraz odbiera ich wiadomości\nioBrokerem można sterować z czatu za pomocą text2command, smart-text2command, asystenta lub `/state`\nWymaga serwera signal-cli-rest-api. Adapter może uruchomić go w Dockerze",
+                "uk": "Перша версія: надсилає тексти, зображення, файли та запитання користувачам і групам Signal та отримує їхні повідомлення\nioBroker можна керувати з чату через text2command, smart-text2command, асистента або `/state`\nПотрібен сервер signal-cli-rest-api. Адаптер може запускати його в Docker",
+                "zh-cn": "首个版本：向 Signal 用户和群组发送文本、图片、文件和问题，并接收他们的消息\n可以在聊天中通过 text2command、smart-text2command、助手或 `/state` 控制 ioBroker\n需要 signal-cli-rest-api 服务器。适配器可以在 Docker 中运行它"
             }
         },
         "titleLang": {

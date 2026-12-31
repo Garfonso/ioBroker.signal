@@ -205,13 +205,15 @@ Messages that are older than two minutes are not executed (adjustable), so "open
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
-* (Garfonso) initial release
+### 0.0.1 (2026-12-31)
+* (Garfonso) First release: sends texts, pictures, files and questions to Signal users and groups and receives their messages
+* (Garfonso) ioBroker can be controlled from the chat with text2command, smart-text2command, the assistant or `/state`
+* (Garfonso) Needs a signal-cli-rest-api server. The adapter can run it in Docker
 
 ## License
 MIT License
 
-Copyright (c) 2026 Garfonso <garfonso@mobo.info>
+Copyright (c) 2026-2027 Garfonso <garfonso@mobo.info>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
