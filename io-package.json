@@ -1,0 +1,551 @@
+{
+    "common": {
+        "name": "signal",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "Начальная версия",
+                "pt": "lançamento inicial",
+                "nl": "Eerste uitgave",
+                "fr": "Première version",
+                "it": "Versione iniziale",
+                "es": "Versión inicial",
+                "pl": "Pierwsze wydanie",
+                "uk": "Початкова версія",
+                "zh-cn": "首次出版"
+            }
+        },
+        "titleLang": {
+            "en": "Signal Messenger",
+            "de": "Signal Messenger",
+            "ru": "Signal Messenger",
+            "pt": "Signal Messenger",
+            "nl": "Signal Messenger",
+            "fr": "Signal Messenger",
+            "it": "Signal Messenger",
+            "es": "Signal Messenger",
+            "pl": "Signal Messenger",
+            "uk": "Signal Messenger",
+            "zh-cn": "Signal Messenger"
+        },
+        "desc": {
+            "en": "Send and receive Signal messages via signal-cli-rest-api",
+            "de": "Signal-Nachrichten über signal-cli-rest-api senden und empfangen",
+            "ru": "Отправляйте и получайте сообщения Signal через signal-cli-rest-api",
+            "pt": "Envie e receba mensagens do Signal via signal-cli-rest-api",
+            "nl": "Verzend en ontvang Signal-berichten via signal-cli-rest-api",
+            "fr": "Envoyer et recevoir des messages Signal via signal-cli-rest-api",
+            "it": "Invia e ricevi messaggi Signal tramite signal-cli-rest-api",
+            "es": "Enviar y recibir mensajes de Signal a través de signal-cli-rest-api",
+            "pl": "Wysyłaj i odbieraj wiadomości Signal przez signal-cli-rest-api",
+            "uk": "Надсилайте та отримуйте повідомлення Signal через signal-cli-rest-api",
+            "zh-cn": "通过 signal-cli-rest-api 发送和接收 Signal 消息"
+        },
+        "authors": [
+            "Garfonso <garfonso@mobo.info>"
+        ],
+        "keywords": [
+            "signal",
+            "messenger",
+            "message",
+            "notification",
+            "signal-cli"
+        ],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "signal.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/Garfonso/ioBroker.signal/main/admin/signal.png",
+        "readme": "https://github.com/Garfonso/ioBroker.signal/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "nogit": true,
+        "mode": "daemon",
+        "type": "messaging",
+        "compact": true,
+        "connectionType": "cloud",
+        "dataSource": "push",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.6.20"
+            }
+        ],
+        "messagebox": true,
+        "supportedMessages": {
+            "custom": true,
+            "notifications": true,
+            "help": true,
+            "health": true
+        }
+    },
+    "native": {
+        "url": "",
+        "account": "",
+        "pollInterval": 10,
+        "users": [],
+        "password": "",
+        "noteToSelf": true,
+        "exposeContacts": false,
+        "textMode": "normal",
+        "usePolls": true,
+        "answerTimeoutSec": 60,
+        "maxMessageAgeSec": 120,
+        "sendReadReceipts": false,
+        "storeRawRequest": false,
+        "allowStates": false,
+        "allowLocalFiles": false,
+        "saveFiles": false,
+        "deleteFilesAfterDays": 30,
+        "text2command": "",
+        "assistantInstance": "",
+        "assistantMedia": true,
+        "speechToText": "",
+        "speechToTextEcho": true
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "",
+            "type": "meta",
+            "common": {
+                "name": {
+                    "en": "Received files",
+                    "de": "Empfangene Dateien",
+                    "ru": "Полученные файлы",
+                    "pt": "Arquivos recebidos",
+                    "nl": "Ontvangen bestanden",
+                    "fr": "Fichiers reçus",
+                    "it": "File ricevuti",
+                    "es": "Archivos recibidos",
+                    "pl": "Otrzymane pliki",
+                    "uk": "Отримані файли",
+                    "zh-cn": "收到的文件"
+                },
+                "type": "meta.user"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Information",
+                    "de": "Information",
+                    "ru": "Информация",
+                    "pt": "Informação",
+                    "nl": "Informatie",
+                    "fr": "Information",
+                    "it": "Informazioni",
+                    "es": "Información",
+                    "pl": "Informacja",
+                    "uk": "Інформація",
+                    "zh-cn": "信息"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Connected to the Signal server",
+                    "de": "Mit dem Signal-Server verbunden",
+                    "ru": "Подключено к серверу Signal",
+                    "pt": "Conectado ao servidor do Signal",
+                    "nl": "Verbonden met de Signal-server",
+                    "fr": "Connecté au serveur Signal",
+                    "it": "Connesso al server Signal",
+                    "es": "Conectado al servidor de Signal",
+                    "pl": "Połączono z serwerem Signal",
+                    "uk": "Підключено до сервера Signal",
+                    "zh-cn": "已连接到 Signal 服务器"
+                },
+                "type": "boolean",
+                "role": "indicator.connected",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Communication",
+                    "de": "Kommunikation",
+                    "ru": "Общение",
+                    "pt": "Comunicação",
+                    "nl": "Communicatie",
+                    "fr": "Communication",
+                    "it": "Comunicazione",
+                    "es": "Comunicación",
+                    "pl": "Komunikacja",
+                    "uk": "Спілкування",
+                    "zh-cn": "通信"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.request",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Last received message",
+                    "de": "Zuletzt empfangene Nachricht",
+                    "ru": "Последнее полученное сообщение",
+                    "pt": "Última mensagem recebida",
+                    "nl": "Laatst ontvangen bericht",
+                    "fr": "Dernier message reçu",
+                    "it": "Ultimo messaggio ricevuto",
+                    "es": "Último mensaje recibido",
+                    "pl": "Ostatnia otrzymana wiadomość",
+                    "uk": "Останнє отримане повідомлення",
+                    "zh-cn": "最后收到的消息"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.requestChatId",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Chat of the last received message",
+                    "de": "Chat der zuletzt empfangenen Nachricht",
+                    "ru": "Чат последнего полученного сообщения",
+                    "pt": "Chat da última mensagem recebida",
+                    "nl": "Chat van het laatst ontvangen bericht",
+                    "fr": "Chat du dernier message reçu",
+                    "it": "Chat dell'ultimo messaggio ricevuto",
+                    "es": "Chat del último mensaje recibido",
+                    "pl": "Czat ostatniej otrzymanej wiadomości",
+                    "uk": "Чат останнього отриманого повідомлення",
+                    "zh-cn": "最后收到消息的聊天记录"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.requestUserId",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Sender of the last received message",
+                    "de": "Absender der zuletzt empfangenen Nachricht",
+                    "ru": "Отправитель последнего полученного сообщения",
+                    "pt": "Remetente da última mensagem recebida",
+                    "nl": "Afzender van het laatst ontvangen bericht",
+                    "fr": "Expéditeur du dernier message reçu",
+                    "it": "Mittente dell'ultimo messaggio ricevuto",
+                    "es": "Remitente del último mensaje recibido",
+                    "pl": "Nadawca ostatniej odebranej wiadomości",
+                    "uk": "Відправник останнього отриманого повідомлення",
+                    "zh-cn": "最后收到的消息的发件人"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.requestMessageId",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "ID of the last received message",
+                    "de": "ID der zuletzt empfangenen Nachricht",
+                    "ru": "Идентификатор последнего полученного сообщения",
+                    "pt": "ID da última mensagem recebida",
+                    "nl": "ID van het laatst ontvangen bericht",
+                    "fr": "ID du dernier message reçu",
+                    "it": "ID dell'ultimo messaggio ricevuto",
+                    "es": "ID del último mensaje recibido",
+                    "pl": "Identyfikator ostatniej odebranej wiadomości",
+                    "uk": "ID останнього отриманого повідомлення",
+                    "zh-cn": "最后收到的消息ID"
+                },
+                "type": "number",
+                "role": "value.time",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.requestVoiceText",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Text of the last voice message",
+                    "de": "Text der letzten Sprachnachricht",
+                    "ru": "Текст последнего голосового сообщения",
+                    "pt": "Texto da última mensagem de voz",
+                    "nl": "Tekst van het laatste spraakbericht",
+                    "fr": "Texte du dernier message vocal",
+                    "it": "Testo dell'ultimo messaggio vocale",
+                    "es": "Texto del último mensaje de voz",
+                    "pl": "Tekst ostatniej wiadomości głosowej",
+                    "uk": "Текст останнього голосового повідомлення",
+                    "zh-cn": "最后一条语音消息的文本"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.requestRaw",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Last received event as raw data",
+                    "de": "Zuletzt empfangenes Ereignis als Rohdaten",
+                    "ru": "Последнее полученное событие в виде необработанных данных",
+                    "pt": "Último evento recebido como dados brutos",
+                    "nl": "Laatst ontvangen gebeurtenis als onbewerkte gegevens",
+                    "fr": "Dernier événement reçu sous forme de données brutes",
+                    "it": "Ultimo evento ricevuto come dati grezzi",
+                    "es": "Último evento recibido como datos sin procesar",
+                    "pl": "Ostatnio otrzymane zdarzenie jako surowe dane",
+                    "uk": "Остання отримана подія як вихідні дані",
+                    "zh-cn": "最后收到的事件作为原始数据"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.pathFile",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Last received file",
+                    "de": "Zuletzt empfangene Datei",
+                    "ru": "Последний полученный файл",
+                    "pt": "Último arquivo recebido",
+                    "nl": "Laatst ontvangen bestand",
+                    "fr": "Dernier fichier reçu",
+                    "it": "Ultimo file ricevuto",
+                    "es": "Último archivo recibido",
+                    "pl": "Ostatni otrzymany plik",
+                    "uk": "Останній отриманий файл",
+                    "zh-cn": "最后收到的文件"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.response",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Send a text to the default recipients",
+                    "de": "Text an die Standardempfänger senden",
+                    "ru": "Отправить текст получателям по умолчанию",
+                    "pt": "Enviar um texto aos destinatários padrão",
+                    "nl": "Tekst naar de standaardontvangers sturen",
+                    "fr": "Envoyer un texte aux destinataires par défaut",
+                    "it": "Invia un testo ai destinatari predefiniti",
+                    "es": "Enviar un texto a los destinatarios predeterminados",
+                    "pl": "Wyślij tekst do domyślnych odbiorców",
+                    "uk": "Надіслати текст одержувачам за замовчуванням",
+                    "zh-cn": "向默认收件人发送文本"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.responseJson",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Send a message as JSON",
+                    "de": "Nachricht als JSON senden",
+                    "ru": "Отправить сообщение в формате JSON",
+                    "pt": "Enviar uma mensagem como JSON",
+                    "nl": "Bericht als JSON verzenden",
+                    "fr": "Envoyer un message au format JSON",
+                    "it": "Invia un messaggio come JSON",
+                    "es": "Enviar un mensaje como JSON",
+                    "pl": "Wyślij wiadomość jako JSON",
+                    "uk": "Надіслати повідомлення як JSON",
+                    "zh-cn": "以 JSON 格式发送消息"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.requestResponse",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Answer the last received message",
+                    "de": "Letzte empfangene Nachricht beantworten",
+                    "ru": "Ответить на последнее полученное сообщение",
+                    "pt": "Responder à última mensagem recebida",
+                    "nl": "Laatst ontvangen bericht beantwoorden",
+                    "fr": "Répondre au dernier message reçu",
+                    "it": "Rispondi all'ultimo messaggio ricevuto",
+                    "es": "Responder al último mensaje recibido",
+                    "pl": "Odpowiedz na ostatnią odebraną wiadomość",
+                    "uk": "Відповісти на останнє отримане повідомлення",
+                    "zh-cn": "回复最后收到的消息"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.botSendChatId",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Chat of the last sent message",
+                    "de": "Chat der zuletzt gesendeten Nachricht",
+                    "ru": "Чат последнего отправленного сообщения",
+                    "pt": "Chat da última mensagem enviada",
+                    "nl": "Chat van het laatst verzonden bericht",
+                    "fr": "Chat du dernier message envoyé",
+                    "it": "Chat dell'ultimo messaggio inviato",
+                    "es": "Chat del último mensaje enviado",
+                    "pl": "Czat ostatniej wysłanej wiadomości",
+                    "uk": "Чат останнього надісланого повідомлення",
+                    "zh-cn": "最后发送消息的聊天记录"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.botSendMessageId",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "ID of the last sent message",
+                    "de": "ID der zuletzt gesendeten Nachricht",
+                    "ru": "ID последнего отправленного сообщения",
+                    "pt": "ID da última mensagem enviada",
+                    "nl": "ID van het laatst verzonden bericht",
+                    "fr": "ID du dernier message envoyé",
+                    "it": "ID dell'ultimo messaggio inviato",
+                    "es": "ID del último mensaje enviado",
+                    "pl": "Identyfikator ostatnio wysłanej wiadomości",
+                    "uk": "ID останнього надісланого повідомлення",
+                    "zh-cn": "最后发送消息的ID"
+                },
+                "type": "number",
+                "role": "value.time",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.users",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Users who logged in with the password",
+                    "de": "Benutzer, die sich mit dem Passwort angemeldet haben",
+                    "ru": "Пользователи, вошедшие в систему с паролем",
+                    "pt": "Usuários que fizeram login com a senha",
+                    "nl": "Gebruikers die zijn ingelogd met het wachtwoord",
+                    "fr": "Utilisateurs connectés avec le mot de passe",
+                    "it": "Utenti che hanno effettuato l'accesso con la password",
+                    "es": "Usuarios que iniciaron sesión con la contraseña",
+                    "pl": "Użytkownicy, którzy zalogowali się przy użyciu hasła",
+                    "uk": "Користувачі, які ввійшли за допомогою пароля",
+                    "zh-cn": "使用密码登录的用户"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false,
+                "def": "{}"
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.groups",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Groups of the account",
+                    "de": "Gruppen des Kontos",
+                    "ru": "Группы аккаунта",
+                    "pt": "Grupos da conta",
+                    "nl": "Groepen van het account",
+                    "fr": "Groupes du compte",
+                    "it": "Gruppi dell'account",
+                    "es": "Grupos de la cuenta",
+                    "pl": "Grupy konta",
+                    "uk": "Групи облікового запису",
+                    "zh-cn": "帐户的群组"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false,
+                "def": "{}"
+            },
+            "native": {}
+        }
+    ],
+    "protectedNative": [
+        "password"
+    ],
+    "encryptedNative": [
+        "password"
+    ]
+}

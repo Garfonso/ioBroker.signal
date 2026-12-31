@@ -1,0 +1,510 @@
+{
+    "i18n": true,
+    "type": "tabs",
+    "items": {
+        "_connection": {
+            "type": "panel",
+            "label": "Connection",
+            "items": {
+                "_serverInfo": {
+                    "type": "staticText",
+                    "text": "The adapter needs a running signal-cli-rest-api server, for example as a Docker container",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_serverLink": {
+                    "type": "staticLink",
+                    "text": "Instructions",
+                    "href": "https://github.com/Garfonso/ioBroker.signal#setup",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "url": {
+                    "type": "text",
+                    "label": "URL of the server",
+                    "placeholder": "http://192.168.1.10:8080",
+                    "trim": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_test": {
+                    "type": "sendTo",
+                    "label": "Test connection",
+                    "command": "testConnection",
+                    "jsonData": "{\"url\": \"${data.url}\"}",
+                    "variant": "contained",
+                    "showProcess": true,
+                    "disabled": "!_alive || !data.url",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 3,
+                    "lg": 3,
+                    "xl": 3
+                },
+                "account": {
+                    "type": "autocompleteSendTo",
+                    "label": "Phone number of the account",
+                    "help": "Can stay empty if the server has only one account",
+                    "command": "getAccounts",
+                    "jsonData": "{\"url\": \"${data.url}\"}",
+                    "alsoDependsOn": [
+                        "url"
+                    ],
+                    "freeSolo": true,
+                    "noTranslation": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "pollInterval": {
+                    "type": "number",
+                    "label": "Polling interval (seconds)",
+                    "help": "Only used if the server does not run with MODE=json-rpc",
+                    "min": 1,
+                    "max": 3600,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_linkHeader": {
+                    "type": "header",
+                    "text": "Link the server to your Signal account",
+                    "size": 3,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_linkInfo": {
+                    "type": "staticText",
+                    "text": "Open Signal on your phone, then Settings, Linked devices, and scan the QR code. The server then receives all messages of this account",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_qr": {
+                    "type": "imageSendTo",
+                    "label": "QR code",
+                    "command": "getQrCode",
+                    "jsonData": "{\"url\": \"${data.url}\"}",
+                    "width": 300,
+                    "height": 300,
+                    "sendFirstByClick": "Show QR code",
+                    "hidden": "!_alive || !data.url",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_aliveInfo": {
+                    "type": "staticText",
+                    "text": "Start the instance to use the test and the QR code",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "hidden": "_alive"
+                }
+            }
+        },
+        "_users": {
+            "type": "panel",
+            "label": "Users",
+            "items": {
+                "_usersInfo": {
+                    "type": "staticText",
+                    "text": "Only messages of these users and groups are processed. All other messages are ignored without an answer",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "users": {
+                    "type": "table",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "uniqueColumns": [
+                        "id"
+                    ],
+                    "items": [
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "title": "Active",
+                            "width": "8%",
+                            "default": true
+                        },
+                        {
+                            "type": "text",
+                            "attr": "name",
+                            "title": "Name",
+                            "width": "20%",
+                            "default": ""
+                        },
+                        {
+                            "type": "autocompleteSendTo",
+                            "attr": "id",
+                            "title": "Phone number, UUID, username or group ID",
+                            "width": "36%",
+                            "command": "getContacts",
+                            "freeSolo": true,
+                            "noTranslation": true,
+                            "default": ""
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "receive",
+                            "title": "May send commands",
+                            "tooltip": "For a group: every member of the group",
+                            "width": "12%",
+                            "default": true
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "isDefault",
+                            "title": "Default recipient",
+                            "width": "12%",
+                            "default": false
+                        },
+                        {
+                            "type": "checkbox",
+                            "attr": "systemMessages",
+                            "title": "System messages",
+                            "width": "12%",
+                            "default": false
+                        }
+                    ]
+                },
+                "noteToSelf": {
+                    "type": "checkbox",
+                    "label": "Accept messages in \"Note to Self\"",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "help": "You can control ioBroker by writing to yourself"
+                },
+                "exposeContacts": {
+                    "type": "checkbox",
+                    "label": "Find all contacts and groups of the account by name",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "help": "Scripts and assistants then see the whole address book"
+                },
+                "_loginHeader": {
+                    "type": "header",
+                    "text": "Login with password",
+                    "size": 3,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_loginInfo": {
+                    "type": "staticText",
+                    "text": "Whoever sends \"/password <phrase>\" is added as a user. Leave the password empty to disable this",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "password": {
+                    "type": "password",
+                    "label": "Password",
+                    "repeat": true,
+                    "visible": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_removeLogins": {
+                    "type": "sendTo",
+                    "label": "Remove users who logged in",
+                    "command": "removeLogins",
+                    "variant": "outlined",
+                    "disabled": "!_alive",
+                    "confirm": {
+                        "condition": "true",
+                        "title": "Please confirm",
+                        "text": "Remove all users who logged in with the password?",
+                        "ok": "Remove",
+                        "cancel": "Cancel",
+                        "type": "warning"
+                    },
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                }
+            }
+        },
+        "_messages": {
+            "type": "panel",
+            "label": "Messages",
+            "items": {
+                "_sendHeader": {
+                    "type": "header",
+                    "text": "Sending",
+                    "size": 3,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "textMode": {
+                    "type": "select",
+                    "label": "Text formatting",
+                    "help": "Formatted: *italic*, **bold**, ~strikethrough~, ||spoiler||, `monospace`",
+                    "options": [
+                        {
+                            "label": "Plain text",
+                            "value": "normal"
+                        },
+                        {
+                            "label": "Formatted",
+                            "value": "styled"
+                        }
+                    ],
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "usePolls": {
+                    "type": "checkbox",
+                    "label": "Ask questions as a poll",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "help": "Otherwise the answers are sent as a numbered list"
+                },
+                "answerTimeoutSec": {
+                    "type": "number",
+                    "label": "Time to answer a question (seconds)",
+                    "min": 5,
+                    "max": 86400,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "allowLocalFiles": {
+                    "type": "checkbox",
+                    "label": "Allow sending files from the disk of the host",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "help": "Every script and assistant can then send every file that ioBroker can read"
+                },
+                "_receiveHeader": {
+                    "type": "header",
+                    "text": "Receiving",
+                    "size": 3,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "maxMessageAgeSec": {
+                    "type": "number",
+                    "label": "Ignore messages older than (seconds)",
+                    "help": "0 = never. Prevents old commands from being executed after a restart",
+                    "min": 0,
+                    "max": 604800,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "sendReadReceipts": {
+                    "type": "checkbox",
+                    "label": "Send read receipts",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "allowStates": {
+                    "type": "checkbox",
+                    "label": "Allow reading and writing states",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "help": "/state <id> and /state <id> <value>"
+                },
+                "saveFiles": {
+                    "type": "checkbox",
+                    "label": "Save received files",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
+                },
+                "deleteFilesAfterDays": {
+                    "type": "number",
+                    "label": "Delete received files after (days)",
+                    "help": "0 = never",
+                    "min": 0,
+                    "max": 3650,
+                    "hidden": "!data.saveFiles",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "storeRawRequest": {
+                    "type": "checkbox",
+                    "label": "Store the raw data of every received event",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "help": "Also of messages that are ignored. Only for debugging"
+                }
+            }
+        },
+        "_assistants": {
+            "type": "panel",
+            "label": "Assistants",
+            "items": {
+                "text2command": {
+                    "type": "instance",
+                    "adapter": "text2command",
+                    "label": "text2command instance",
+                    "allowDeactivate": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "assistantInstance": {
+                    "type": "instance",
+                    "adapter": "assistant",
+                    "label": "assistant instance",
+                    "help": "Answers every message that is not a command",
+                    "allowDeactivate": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "assistantMedia": {
+                    "type": "checkbox",
+                    "label": "Send received pictures to the assistant",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "hidden": "!data.assistantInstance"
+                },
+                "speechToText": {
+                    "type": "instance",
+                    "adapters": [
+                        "voice",
+                        "assistant"
+                    ],
+                    "label": "Speech recognition instance",
+                    "help": "Voice messages are then processed like text messages",
+                    "allowDeactivate": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "speechToTextEcho": {
+                    "type": "checkbox",
+                    "label": "Show the recognised text in the chat",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "hidden": "!data.speechToText"
+                }
+            }
+        }
+    }
+}
