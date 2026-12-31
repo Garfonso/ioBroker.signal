@@ -115,6 +115,22 @@ describe('RecipientBook', () => {
         assert.equal(book.senderOf(message({ uuid: BEN.uuid }))?.receive, true);
     });
 
+    it('takes the ioBroker user of the sender, then the one of the group', () => {
+        const anna = message({ uuid: ANNA.uuid }, GROUP_ID, true);
+        const ben = message({ uuid: BEN.uuid }, GROUP_ID, true);
+        const rows = [
+            user('Family', GROUP_ID, { iobrokerUser: 'system.user.family' }),
+            user('Anna', ANNA.number, { iobrokerUser: 'system.user.anna', enabled: false }),
+            user('Ben', BEN.number, { iobrokerUser: '' }),
+        ];
+        const book = new RecipientBook(rows, false);
+        book.setAddressBook([{ name: 'Anna', ...ANNA }], []);
+        // also if the row is not active, otherwise Anna would get the permissions of the group
+        assert.equal(book.iobrokerUserOf(anna), 'system.user.anna');
+        assert.equal(book.iobrokerUserOf(ben), 'system.user.family');
+        assert.equal(book.iobrokerUserOf(message({ uuid: BEN.uuid })), undefined);
+    });
+
     it('reads "@Name text" with the longest name', () => {
         const book = new RecipientBook([user('Anna', ANNA.number), user('Anna Smith', BEN.number)], false);
         const { recipient, text } = book.splitMention('@anna smith good morning');

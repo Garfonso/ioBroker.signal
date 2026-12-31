@@ -22,7 +22,7 @@ export const COMMANDS: { command: string; write: boolean; standard?: string }[] 
 
 export const HELP = `ioBroker.signal: sends and receives messages of the Signal messenger through a signal-cli-rest-api server. An agent
 can send texts, pictures and files to users and groups, ask questions and wait for the answer, and change or delete
-messages it sent. Received messages go to the state communicate.request, to text2command or to an assistant instance.
+messages it sent. Received messages go to the state communicate.request, to text2command, smart-text2command or an assistant.
 
 Commands (sendTo signal.0):
 - send {text?, recipient?, title?, file?, files?, textMode?, quote?, viewOnce?} or just a text: sends a message.
@@ -52,7 +52,8 @@ NOT_ALLOWED, BAD_REQUEST or SEND_FAILED. send, ask, getRecipients, edit and dele
 commands (message.*) and are also available under the names message.send, message.ask and so on.
 
 States (signal.0.communicate.*): request (the last accepted message as "[name]text"), requestChatId (where an answer
-goes to: a group id or the id of the sender), requestUserId, requestMessageId, requestVoiceText, pathFile (the last
+goes to: a group id or the id of the sender), requestUserId, requestMessageId, requestIobrokerUser (the ioBroker user
+whose permissions apply to the message), requestVoiceText, pathFile (the last
 received file as iobfile:// path), groups (JSON: group id -> {name, members}), users (JSON: users who logged in with
 the password). Writing with ack false sends: response (a text to the default recipients, or "@name text"),
 responseJson (JSON like the message of send), requestResponse (a text into the chat of the last request).

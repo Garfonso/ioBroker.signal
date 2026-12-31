@@ -32,8 +32,8 @@ function from(uuid: string, content: Partial<IncomingMessage>): IncomingMessage 
 function manager(): QuestionManager {
     return new QuestionManager(
         {
-            setTimeout: (callback, ms) => setTimeout(callback, ms) as unknown as ioBroker.Timeout,
-            clearTimeout: timer => clearTimeout(timer as unknown as NodeJS.Timeout),
+            startTimer: (callback, ms) => setTimeout(callback, ms) as unknown as ioBroker.Timeout,
+            stopTimer: timer => clearTimeout(timer as unknown as NodeJS.Timeout),
         },
         message => message.sender.uuid ?? '',
     );

@@ -80,7 +80,7 @@
         ],
         "globalDependencies": [
             {
-                "admin": ">=7.6.20"
+                "admin": ">=7.7.2"
             }
         ],
         "messagebox": true,
@@ -89,13 +89,27 @@
             "notifications": true,
             "help": true,
             "health": true
+        },
+        "stopTimeout": 15000,
+        "plugins": {
+            "docker": {
+                "iobDockerComposeFiles": [
+                    "docker-compose.yaml"
+                ]
+            }
         }
     },
     "native": {
         "url": "",
+        "dockerEnabled": false,
+        "dockerBind": "127.0.0.1",
+        "dockerPort": 8080,
+        "dockerAutoUpdate": true,
+        "dockerStopOnUnload": false,
         "account": "",
         "pollInterval": 10,
         "users": [],
+        "defaultIobrokerUser": "system.user.admin",
         "password": "",
         "noteToSelf": true,
         "exposeContacts": false,
@@ -294,6 +308,30 @@
                 },
                 "type": "number",
                 "role": "value.time",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "communicate.requestIobrokerUser",
+            "type": "state",
+            "common": {
+                "role": "text",
+                "name": {
+                    "en": "ioBroker user whose permissions apply to the last received message",
+                    "de": "ioBroker-Benutzer, dessen Rechte für die zuletzt empfangene Nachricht gelten",
+                    "ru": "Пользователь ioBroker, права которого действуют для последнего полученного сообщения",
+                    "pt": "Usuário do ioBroker cujas permissões se aplicam à última mensagem recebida",
+                    "nl": "ioBroker-gebruiker wiens rechten gelden voor het laatst ontvangen bericht",
+                    "fr": "Utilisateur ioBroker dont les droits s'appliquent au dernier message reçu",
+                    "it": "Utente ioBroker i cui permessi valgono per l'ultimo messaggio ricevuto",
+                    "es": "Usuario de ioBroker cuyos permisos se aplican al último mensaje recibido",
+                    "pl": "Użytkownik ioBroker, którego uprawnienia obowiązują dla ostatnio odebranej wiadomości",
+                    "uk": "Користувач ioBroker, права якого діють для останнього отриманого повідомлення",
+                    "zh-cn": "最后收到的消息所适用权限的 ioBroker 用户"
+                },
+                "type": "string",
                 "read": true,
                 "write": false
             },

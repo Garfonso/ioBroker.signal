@@ -2,6 +2,7 @@
  * Created with @iobroker/create-adapter v4.3.0
  */
 import * as utils from '@iobroker/adapter-core';
+import type DockerPlugin from '@iobroker/plugin-docker';
 import { join } from 'node:path';
 
 import { errorText, SignalError, toCatalogError } from './lib/errors';
@@ -9,7 +10,8 @@ import { COMMANDS, HELP } from './lib/help';
 import { extensionOf, isFileText, readMedia, type MediaHost } from './lib/media';
 import { fitsPoll, QuestionManager, toNumberedText, type AnswerResult, type AskedMessage } from './lib/questions';
 import { normalizeId, RecipientBook, splitRecipients, type Recipient } from './lib/recipients';
-import { RestApiBackend } from './lib/restApi';
+import { dockerServerUrl, RestApiBackend } from './lib/restApi';
+import { isSmartText2command, SmartText2command } from './lib/smartText2command';
 import type {
     BackendHost,
     BackendProblem,
@@ -33,6 +35,18 @@ const SPEECH_TIMEOUT = 90_000;
 /** The assistant takes at most this many pictures per question */
 const ASSISTANT_MAX_IMAGES = 4;
 const TEXT2COMMAND_TIMEOUT = 30_000;
+/** The error of js-controller if the user may not do it */
+const PERMISSION_ERROR = 'permissionError';
+
+/** A message that may control ioBroker, with the permissions of an ioBroker user */
+interface Command extends IncomingMessage {
+    iobrokerUser: ioBroker.ObjectIDs.User;
+}
+
+interface ReceivedFile {
+    attachment: IncomingAttachment;
+    content: Buffer;
+}
 
 /** The message of `send`; `user`, `chatId`, `message` and `caption` are the names other messengers use */
 interface SendRequest {
@@ -103,6 +117,7 @@ class Signal extends utils.Adapter {
     private logins: Record<string, StoredUser> = {};
     private signalGroups: SignalGroup[] = [];
     private problem: BackendProblem | null = null;
+    private smartText2command: SmartText2command | null = null;
     /** Received messages are processed one after the other, so their states do not get mixed up */
     private queue: Promise<void> = Promise.resolve();
     private addressBookTimer: ioBroker.Interval | undefined;
@@ -130,8 +145,8 @@ class Signal extends utils.Adapter {
                 info: text => this.log.info(text),
                 warn: text => this.log.warn(text),
             },
-            setTimeout: (callback, ms) => this.setTimeout(callback, ms),
-            clearTimeout: timer => this.clearTimeout(timer),
+            startTimer: (callback, ms) => this.setTimeout(callback, ms),
+            stopTimer: timer => this.clearTimeout(timer),
         };
     }
 
@@ -164,17 +179,26 @@ class Signal extends utils.Adapter {
             void this.deleteOldFiles();
         }
 
-        if (!this.config.url) {
+        if (isSmartText2command(this.config.text2command)) {
+            const system = await this.getForeignObjectAsync('system.config');
+            this.smartText2command = new SmartText2command(system?.common.language ?? '');
+        }
+
+        if (!this.serverUrl) {
             this.log.warn('Please enter the URL of your signal-cli-rest-api server in the settings');
             return;
         }
         try {
-            this.backend = this.createBackend(this.config.url);
+            this.backend = this.createBackend(this.serverUrl);
         } catch (error) {
             this.log.error(errorText(error));
             return;
         }
-        this.backend.start({
+        if (this.config.dockerEnabled) {
+            await this.startContainer();
+        }
+        // null if the adapter was stopped in the meantime
+        this.backend?.start({
             onMessage: message => {
                 // the answer counts from everybody who was asked, also without the right to control ioBroker
                 const isAnswer = this.questions.handle(message);
@@ -185,6 +209,28 @@ class Signal extends utils.Adapter {
             ...(this.config.storeRawRequest ? { onRaw: raw => this.storeRaw(raw) } : {}),
             onStatus: (connected, problem) => this.onStatus(connected, problem),
         });
+    }
+
+    /** The URL of the saved settings: of the own container or of an external server. */
+    private get serverUrl(): string {
+        return this.config.dockerEnabled
+            ? dockerServerUrl(this.config.dockerBind, this.config.dockerPort)
+            : this.config.url;
+    }
+
+    /** Lets the docker plugin start the container of docker-compose.yaml. */
+    private async startContainer(): Promise<void> {
+        const plugin = this.getPluginInstance('docker') as DockerPlugin | null;
+        this.log.info('Starting the signal-cli-rest-api container. The first start downloads the image (about 600 MB)');
+        try {
+            if (!plugin) {
+                throw new Error('the docker plugin is not loaded');
+            }
+            await plugin.instanceIsReady();
+        } catch (error) {
+            // go on: the container may already run
+            this.log.error(`Cannot start the signal-cli-rest-api container: ${errorText(error)}`);
+        }
     }
 
     private createBackend(url: string): SignalBackend {
@@ -294,6 +340,24 @@ class Signal extends utils.Adapter {
     }
 
     /**
+     * The ioBroker user whose permissions apply to a message. Without a valid user nothing is executed: a deleted or
+     * disabled user must not get the permissions of the adapter.
+     *
+     * @param message the received message
+     */
+    private async iobrokerUserOf(message: IncomingMessage): Promise<ioBroker.ObjectIDs.User | undefined> {
+        const id = this.book.iobrokerUserOf(message) || this.config.defaultIobrokerUser;
+        const object = id ? await this.getForeignObjectAsync(id) : undefined;
+        if (object?.type === 'user' && object.common.enabled !== false) {
+            return object._id;
+        }
+        this.log.warn(
+            `Message of ${this.book.nameOf(message)} ignored: the ioBroker user "${id}" does not exist or is disabled`,
+        );
+        return undefined;
+    }
+
+    /**
      * Handles "/password <phrase>" of a sender who is not known yet.
      *
      * @param message the received message
@@ -367,6 +431,15 @@ class Signal extends utils.Adapter {
             return;
         }
 
+        const iobrokerUser = await this.iobrokerUserOf(message);
+        if (!iobrokerUser) {
+            if (!isAnswer) {
+                await this.reply(message, this.t('No permission'));
+            }
+            return;
+        }
+        const command: Command = { ...message, iobrokerUser };
+
         if (this.config.sendReadReceipts && !message.isGroup && !message.fromSelf) {
             this.backend
                 ?.markAsRead(message.chatId, message.timestamp)
@@ -383,12 +456,12 @@ class Signal extends utils.Adapter {
         const voice = files.find(f => f.attachment.isVoiceNote);
         if (voice && !message.text && !isAnswer) {
             // takes up to two minutes: do not block the next messages
-            void this.onVoiceMessage(message, voice.content, voice.attachment.contentType).catch(error =>
+            void this.onVoiceMessage(command, voice.content, voice.attachment.contentType).catch(error =>
                 this.log.error(`Cannot process the voice message: ${errorText(error)}`),
             );
             return;
         }
-        await this.onTextMessage(message, files, isAnswer);
+        await this.onTextMessage(command, files, isAnswer);
     }
 
     /**
@@ -398,11 +471,7 @@ class Signal extends utils.Adapter {
      * @param files the downloaded attachments
      * @param isAnswer whether it was the answer to a question, which is not a command
      */
-    private async onTextMessage(
-        message: IncomingMessage,
-        files: { attachment: IncomingAttachment; content: Buffer }[],
-        isAnswer: boolean,
-    ): Promise<void> {
+    private async onTextMessage(message: Command, files: ReceivedFile[], isAnswer: boolean): Promise<void> {
         const user = this.book.nameOf(message);
         await this.setState('communicate.requestChatId', message.chatId, true);
         await this.setState(
@@ -411,17 +480,24 @@ class Signal extends utils.Adapter {
             true,
         );
         await this.setState('communicate.requestMessageId', message.timestamp, true);
+        await this.setState('communicate.requestIobrokerUser', message.iobrokerUser, true);
         await this.setState('communicate.request', `[${user}]${message.text}`, true);
 
         if (isAnswer || (message.text && (await this.onStateCommand(message)))) {
             return;
         }
-        if (this.config.text2command && message.text) {
+        const images =
+            this.config.assistantInstance && this.config.assistantMedia
+                ? files.filter(f => f.attachment.contentType.startsWith('image/')).slice(0, ASSISTANT_MAX_IMAGES)
+                : [];
+        // smart-text2command cannot see a picture, so the text of a picture is a question for the assistant
+        if (this.smartText2command && message.text && !images.length) {
+            void this.askSmartText2command(this.smartText2command, message, user);
+            return;
+        }
+        if (this.config.text2command && !this.smartText2command && message.text) {
             void this.askText2command(message, user);
         }
-        const images = this.config.assistantMedia
-            ? files.filter(f => f.attachment.contentType.startsWith('image/')).slice(0, ASSISTANT_MAX_IMAGES)
-            : [];
         if (this.config.assistantInstance && (message.text || images.length)) {
             void this.askAssistant(message, user, {
                 text: message.text,
@@ -437,7 +513,7 @@ class Signal extends utils.Adapter {
         }
     }
 
-    private async onVoiceMessage(message: IncomingMessage, content: Buffer, contentType: string): Promise<void> {
+    private async onVoiceMessage(message: Command, content: Buffer, contentType: string): Promise<void> {
         const audio = {
             audio: content.toString('base64'),
             format: extensionOf(contentType).substring(1) || 'm4a',
@@ -482,29 +558,52 @@ class Signal extends utils.Adapter {
      * @param message the received message
      * @returns true if the message was such a command
      */
-    private async onStateCommand(message: IncomingMessage): Promise<boolean> {
+    private async onStateCommand(message: Command): Promise<boolean> {
         const match = message.text.match(/^\/state\s+(\S+)(?:\s+(.+))?$/s);
         if (!match || !this.config.allowStates) {
             return false;
         }
         const [, id, value] = match;
+        // js-controller checks the access rights of the state for this user
+        const options = { user: message.iobrokerUser };
         let answer: string;
         try {
-            const object = await this.getForeignObjectAsync(id);
+            if (!(await this.mayUseStates(message.iobrokerUser, value === undefined ? 'read' : 'write'))) {
+                throw new Error(PERMISSION_ERROR);
+            }
+            const object = await this.getForeignObjectAsync(id, options);
             if (object?.type !== 'state') {
                 answer = this.t('State %s not found', id);
             } else if (value === undefined) {
-                const state = await this.getForeignStateAsync(id);
+                const state = await this.getForeignStateAsync(id, options);
                 answer = state ? `${state.val}${object.common.unit ? ` ${object.common.unit}` : ''}` : '-';
             } else {
-                await this.setForeignStateAsync(id, this.convertValue(value.trim(), object.common.type), false);
+                const newValue = this.convertValue(value.trim(), object.common.type);
+                await this.setForeignStateAsync(id, newValue, false, options);
                 answer = this.t('Done');
             }
         } catch (error) {
-            answer = this.t('Error: %s', errorText(error));
+            const text = errorText(error);
+            answer = text === PERMISSION_ERROR ? this.t('No permission') : this.t('Error: %s', text);
         }
         await this.reply(message, answer);
         return true;
+    }
+
+    /**
+     * Whether the groups of a user may read or write states at all. js-controller does not check this: it only checks
+     * the access rights of the single state, and a state without any is open for everybody.
+     *
+     * @param user the ioBroker user
+     * @param operation what the user wants to do
+     */
+    private async mayUseStates(user: ioBroker.ObjectIDs.User, operation: 'read' | 'write'): Promise<boolean> {
+        if (user === 'system.user.admin') {
+            return true;
+        }
+        // the list of commands is only used for the admin
+        const permissions = await this.calculatePermissionsAsync(user, {});
+        return permissions.state?.[operation] === true;
     }
 
     private convertValue(value: string, type: ioBroker.CommonType): ioBroker.StateValue {
@@ -547,16 +646,14 @@ class Signal extends utils.Adapter {
 
     // ---- files ----------------------------------------------------------------------------------------------
 
-    private async downloadAttachments(
-        message: IncomingMessage,
-    ): Promise<{ attachment: IncomingAttachment; content: Buffer }[]> {
+    private async downloadAttachments(message: IncomingMessage): Promise<ReceivedFile[]> {
         const wanted = message.attachments.filter(
             a =>
                 this.config.saveFiles ||
                 (a.isVoiceNote && (this.config.speechToText || this.config.assistantInstance)) ||
                 (a.contentType.startsWith('image/') && this.config.assistantInstance && this.config.assistantMedia),
         );
-        const files: { attachment: IncomingAttachment; content: Buffer }[] = [];
+        const files: ReceivedFile[] = [];
         for (const attachment of wanted) {
             try {
                 files.push({ attachment, content: await this.requireBackend().getAttachment(attachment.id) });
@@ -567,10 +664,7 @@ class Signal extends utils.Adapter {
         return files;
     }
 
-    private async saveFile(
-        message: IncomingMessage,
-        file: { attachment: IncomingAttachment; content: Buffer },
-    ): Promise<void> {
+    private async saveFile(message: IncomingMessage, file: ReceivedFile): Promise<void> {
         const { attachment, content } = file;
         const original = (attachment.fileName || attachment.id).replace(/[^\w.-]/g, '_').slice(-100);
         const name = /\.\w+$/.test(original) ? original : `${original}${extensionOf(attachment.contentType)}`;
@@ -600,23 +694,77 @@ class Signal extends utils.Adapter {
 
     // ---- other adapters -------------------------------------------------------------------------------------
 
-    private async sendToIfAlive<T>(instance: string, command: string, message: object, timeout: number): Promise<T> {
+    /**
+     * Sends a message to another instance and waits for the answer.
+     *
+     * @param instance the instance of the settings
+     * @param command the command
+     * @param message the message
+     * @param timeout how long to wait in ms
+     * @param user the ioBroker user who wants it. The instance gets it as `obj.user` with js-controller 7.2.5 or newer,
+     * and decides itself whether it respects the permissions
+     */
+    private async sendToIfAlive<T>(
+        instance: string,
+        command: string,
+        message: object,
+        timeout: number,
+        user?: ioBroker.ObjectIDs.User,
+    ): Promise<T> {
         const id = instance.replace(/^system\.adapter\./, '');
         const alive = await this.getForeignStateAsync(`system.adapter.${id}.alive`);
         if (!alive?.val) {
             throw new Error(`the instance ${id} is not running`);
         }
-        const answer: unknown = await this.sendToAsync(id, command, message, { timeout });
+        const answer: unknown = await this.sendToAsync(id, command, message, { timeout, ...(user ? { user } : {}) });
         return (answer ?? {}) as T;
     }
 
-    private async askText2command(message: IncomingMessage, user: string): Promise<void> {
+    /**
+     * Asks smart-text2command, and the assistant if it did not understand the text.
+     *
+     * @param smart the client
+     * @param message the received message
+     * @param user the name of the sender
+     */
+    private async askSmartText2command(smart: SmartText2command, message: Command, user: string): Promise<void> {
+        const conversation = `${message.chatId}|${message.sender.uuid || message.sender.number}`;
+        let text = '';
+        try {
+            const answer = await smart.process(conversation, message.text, (command, request) =>
+                this.sendToIfAlive(
+                    this.config.text2command,
+                    command,
+                    request,
+                    TEXT2COMMAND_TIMEOUT,
+                    message.iobrokerUser,
+                ),
+            );
+            text = answer.text;
+            if (answer.handled) {
+                if (text) {
+                    await this.reply(message, text);
+                }
+                return;
+            }
+        } catch (error) {
+            this.log.warn(`No answer from ${this.config.text2command}: ${errorText(error)}`);
+        }
+        if (this.config.assistantInstance) {
+            await this.askAssistant(message, user, { text: message.text });
+        } else if (text) {
+            await this.reply(message, text);
+        }
+    }
+
+    private async askText2command(message: Command, user: string): Promise<void> {
         try {
             const answer = await this.sendToIfAlive<{ response?: unknown }>(
                 this.config.text2command,
                 'send',
                 { text: message.text.replace(/\//g, '#').replace(/_/g, ' '), id: message.chatId, user },
                 TEXT2COMMAND_TIMEOUT,
+                message.iobrokerUser,
             );
             const text = toText(answer.response);
             if (text) {
@@ -627,7 +775,7 @@ class Signal extends utils.Adapter {
         }
     }
 
-    private async askAssistant(message: IncomingMessage, user: string, question: object): Promise<void> {
+    private async askAssistant(message: Command, user: string, question: object): Promise<void> {
         const typing = (on: boolean): void => {
             this.backend
                 ?.setTyping(message.chatId, on)
@@ -646,6 +794,7 @@ class Signal extends utils.Adapter {
                     userId: message.sender.uuid || message.sender.number || message.chatId,
                 },
                 ASSISTANT_TIMEOUT,
+                message.iobrokerUser,
             );
             const text = answer.answer || answer.error;
             if (text) {
@@ -1007,7 +1156,7 @@ class Signal extends utils.Adapter {
     /** What the user has to repair and admin cannot see: a missing URL or account. */
     private getHealth(): { findings: ioBroker.HealthFinding[] } {
         const findings: ioBroker.HealthFinding[] = [];
-        if (!this.config.url) {
+        if (!this.serverUrl) {
             findings.push({
                 check: 'noServer',
                 severity: 'error',
@@ -1032,11 +1181,11 @@ class Signal extends utils.Adapter {
     /**
      * Runs a request with the URL that is entered in the settings but not saved yet.
      *
-     * @param url the URL of the form
+     * @param url the URL of the form, empty for the own container
      * @param action the request
      */
     private async withServer<T>(url: string, action: (backend: SignalBackend) => Promise<T>): Promise<T> {
-        const backend = this.createBackend(url || this.config.url);
+        const backend = this.createBackend(url || this.serverUrl);
         try {
             return await action(backend);
         } finally {

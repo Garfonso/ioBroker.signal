@@ -7,7 +7,7 @@ Read this file completely before you change anything. ioBroker changes faster th
 ## Project
 
 - Language: TypeScript, compiled by `build-adapter` from `src/` into `build/`. Never edit `build/`.
-- Minimum Node.js version: 22. Do not use APIs that are newer.
+- Minimum Node.js version: 22.19 (needed by `@iobroker/plugin-docker`). Do not use APIs that are newer.
 - Build output (`build/`, see `.gitignore`) is not in git, and `common.nogit` in `io-package.json` is `true`: users install the adapter from npm only, never from GitHub. Do not commit build output, and do not add a `prepare`, `install` or `postinstall` script that builds; the repository checker rejects those.
 
 | Path | Purpose |
@@ -16,6 +16,8 @@ Read this file completely before you change anything. ioBroker changes faster th
 | `package.json` | npm metadata, dependencies and scripts |
 | `src/main.ts` | Adapter code, starts in `onReady()` |
 | `src/lib/restApi.ts` | Client for signal-cli-rest-api, implements `SignalBackend` from `src/lib/types.ts` |
+| `src/lib/smartText2command.ts` | Client for the adapter smart-text2command (`processText`) |
+| `docker-compose.yaml` | Container of signal-cli-rest-api, run by `@iobroker/plugin-docker` if `dockerEnabled` is set |
 | `src/lib/help.ts` | Answer of the `help` message, keep it in sync with `processMessage()` in `src/main.ts` |
 | `test/lib/mockServer.js` | Mock of signal-cli-rest-api for the tests |
 | `src/lib/adapter-config.d.ts` | Types of `this.config`, keep them in sync with `native` in `io-package.json` |

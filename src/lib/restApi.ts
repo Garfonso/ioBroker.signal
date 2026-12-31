@@ -70,6 +70,17 @@ function toDataUrl(file: OutgoingFile): string {
     return `data:${file.contentType};${name ? `filename=${name};` : ''}base64,${file.data}`;
 }
 
+/**
+ * The URL of the container that the adapter runs itself.
+ *
+ * @param bind the address the port is published on
+ * @param port the port of the host
+ */
+export function dockerServerUrl(bind: string, port: number): string {
+    const host = !bind || bind === '0.0.0.0' ? '127.0.0.1' : bind;
+    return `http://${host}:${Number(port) || 8080}`;
+}
+
 export class RestApiBackend implements SignalBackend {
     public account: SignalAccount = NO_ACCOUNT;
     public info: BackendInfo | null = null;
@@ -104,8 +115,8 @@ export class RestApiBackend implements SignalBackend {
     public stop(): void {
         this.events = null;
         this.connected = false;
-        this.host.clearTimeout(this.timer);
-        this.host.clearTimeout(this.heartbeatTimer);
+        this.host.stopTimer(this.timer);
+        this.host.stopTimer(this.heartbeatTimer);
         this.abort.abort();
         this.socket?.removeAllListeners();
         // terminating a socket that is still connecting emits an error
@@ -326,8 +337,8 @@ export class RestApiBackend implements SignalBackend {
         this.setStatus(false, problem);
         const delay = Math.min(this.timing.reconnectMin * 2 ** this.failures, this.timing.reconnectMax);
         this.failures++;
-        this.host.clearTimeout(this.timer);
-        this.timer = this.host.setTimeout(() => void this.connect(), delay);
+        this.host.stopTimer(this.timer);
+        this.timer = this.host.startTimer(() => void this.connect(), delay);
     }
 
     /** Finds the account and starts receiving. */
@@ -410,13 +421,13 @@ export class RestApiBackend implements SignalBackend {
             }
             alive = false;
             socket.ping();
-            this.heartbeatTimer = this.host.setTimeout(heartbeat, this.timing.heartbeat);
+            this.heartbeatTimer = this.host.startTimer(heartbeat, this.timing.heartbeat);
         };
 
         socket.on('open', () => {
             this.failures = 0;
             this.setStatus(true);
-            this.heartbeatTimer = this.host.setTimeout(heartbeat, this.timing.heartbeat);
+            this.heartbeatTimer = this.host.startTimer(heartbeat, this.timing.heartbeat);
         });
         socket.on('pong', () => (alive = true));
         socket.on('message', data => {
@@ -433,7 +444,7 @@ export class RestApiBackend implements SignalBackend {
         });
         socket.on('error', error => (reason = errorText(error)));
         socket.on('close', () => {
-            this.host.clearTimeout(this.heartbeatTimer);
+            this.host.stopTimer(this.heartbeatTimer);
             this.socket = null;
             this.retry({
                 code: 'UNREACHABLE',
@@ -459,6 +470,6 @@ export class RestApiBackend implements SignalBackend {
         } catch (error) {
             return this.retry({ code: 'UNREACHABLE', message: errorText(error) });
         }
-        this.timer = this.host.setTimeout(() => void this.poll(), Math.max(this.options.pollInterval, 1) * 1000);
+        this.timer = this.host.startTimer(() => void this.poll(), Math.max(this.options.pollInterval, 1) * 1000);
     }
 }

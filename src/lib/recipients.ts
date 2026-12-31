@@ -196,10 +196,26 @@ export class RecipientBook {
      * @param ids the IDs of a person
      */
     public isConfigured(ids: string[]): boolean {
-        return this.config.some(user => {
+        return this.rowsOf(ids).length > 0;
+    }
+
+    private rowsOf(ids: string[]): UserConfig[] {
+        return this.config.filter(user => {
             const id = normalizeId(user.id);
             return !!id && this.allIds([id]).some(i => ids.includes(i));
         });
+    }
+
+    /**
+     * The ioBroker user that is selected for the sender, otherwise the one of the group. Rows that are not active count
+     * too: otherwise a person with few permissions would get more of them in a group by being switched off.
+     *
+     * @param message the received message
+     */
+    public iobrokerUserOf(message: IncomingMessage): string | undefined {
+        const sender = [message.sender.uuid, message.sender.number].filter((i): i is string => !!i);
+        const rows = [...this.rowsOf(sender), ...(message.isGroup ? this.rowsOf([message.chatId]) : [])];
+        return rows.find(row => !!row.iobrokerUser)?.iobrokerUser;
     }
 
     public list(): Recipient[] {

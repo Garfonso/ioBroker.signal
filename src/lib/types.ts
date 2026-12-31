@@ -14,6 +14,8 @@ export interface UserConfig {
     systemMessages: boolean;
     /** Whether messages without a recipient go to this recipient */
     isDefault: boolean;
+    /** The ioBroker user (`system.user.anna`) whose permissions apply to the commands; empty = the default user */
+    iobrokerUser?: string;
 }
 
 /** A user who logged in with the password (state `communicate.users`). */
@@ -127,8 +129,8 @@ export interface BackendEvents {
 /** The functions of the adapter a backend needs. */
 export interface BackendHost {
     log: { debug(text: string): void; info(text: string): void; warn(text: string): void };
-    setTimeout(callback: () => void, ms: number): ioBroker.Timeout | undefined;
-    clearTimeout(timer: ioBroker.Timeout | undefined): void;
+    startTimer(callback: () => void, ms: number): ioBroker.Timeout | undefined;
+    stopTimer(timer: ioBroker.Timeout | undefined): void;
 }
 
 /** Connection to the Signal network. The adapter only knows this interface, so other backends can be added. */

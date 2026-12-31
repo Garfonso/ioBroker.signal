@@ -89,7 +89,7 @@ export class QuestionManager {
      * @param nameOf finds the name of a sender
      */
     public constructor(
-        private readonly host: Pick<BackendHost, 'setTimeout' | 'clearTimeout'>,
+        private readonly host: Pick<BackendHost, 'startTimer' | 'stopTimer'>,
         private readonly nameOf: (message: IncomingMessage) => string,
     ) {}
 
@@ -107,12 +107,12 @@ export class QuestionManager {
                 messages,
                 timer: undefined,
                 finish: result => {
-                    this.host.clearTimeout(question.timer);
+                    this.host.stopTimer(question.timer);
                     this.pending = this.pending.filter(q => q !== question);
                     resolve(result);
                 },
             };
-            question.timer = this.host.setTimeout(() => question.finish({ timeout: true }), timeoutMs);
+            question.timer = this.host.startTimer(() => question.finish({ timeout: true }), timeoutMs);
             this.pending.push(question);
         });
     }

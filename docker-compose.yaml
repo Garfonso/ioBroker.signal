@@ -1,0 +1,36 @@
+# signal-cli-rest-api, run by @iobroker/plugin-docker if "Run the server in Docker" is enabled in the settings of the
+# instance. The container is named iob_signal_<instance>_signal-cli-rest-api, its volume iob_signal_<instance>_data.
+services:
+    signal-cli-rest-api:
+        # Signal rejects old clients after about three months, so the version is not pinned
+        image: docker.io/bbernhard/signal-cli-rest-api:latest
+        container_name: signal-cli-rest-api
+        labels:
+            # the default must be "false": nobody may get a container without asking for it
+            - 'iobEnabled=${config.dockerEnabled:-false}'
+            - 'iobStopOnUnload=${config.dockerStopOnUnload:-false}'
+            - 'iobAutoImageUpdate=${config.dockerAutoUpdate:-true}'
+            - 'iobMonitoringEnabled=true'
+            # the adapter connects when the container is started
+            - 'iobWaitForReady=true'
+            # the keys of the account are in this volume: without it the account has to be linked or registered again
+            - 'iobBackup=data'
+        ports:
+            - '${config.dockerBind:-127.0.0.1}:${config.dockerPort:-8080}:8080'
+        environment:
+            MODE: 'json-rpc'
+            # Signal keeps the messages while the adapter is not connected
+            JSON_RPC_RECEIVE_MODE: 'manual'
+        volumes:
+            - data:/home/.local/share/signal-cli
+        networks:
+            - true
+        stop_grace_period: 10s
+        restart: unless-stopped
+
+networks:
+    true:
+        driver: bridge
+
+volumes:
+    data:

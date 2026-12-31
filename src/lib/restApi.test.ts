@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { MockSignalServer } from '../../test/lib/mockServer';
 import type { SignalError } from './errors';
-import { normalizeUrl, RestApiBackend, type RestApiOptions } from './restApi';
+import { dockerServerUrl, normalizeUrl, RestApiBackend, type RestApiOptions } from './restApi';
 import type { BackendProblem, IncomingMessage } from './types';
 
 const ANNA = '+491700000002';
@@ -30,6 +30,13 @@ describe('normalizeUrl', () => {
     });
 });
 
+describe('dockerServerUrl', () => {
+    it('connects to the address the port is published on', () => {
+        assert.equal(dockerServerUrl('0.0.0.0', 8099), 'http://127.0.0.1:8099');
+        assert.equal(dockerServerUrl('192.168.1.10', 8080), 'http://192.168.1.10:8080');
+    });
+});
+
 describe('RestApiBackend', () => {
     let server: MockSignalServer;
     let backend: RestApiBackend | undefined;
@@ -45,8 +52,8 @@ describe('RestApiBackend', () => {
         backend = new RestApiBackend(
             {
                 log: { debug: () => {}, info: () => {}, warn: () => {} },
-                setTimeout: (callback, ms) => setTimeout(callback, ms) as unknown as ioBroker.Timeout,
-                clearTimeout: timer => clearTimeout(timer as unknown as NodeJS.Timeout),
+                startTimer: (callback, ms) => setTimeout(callback, ms) as unknown as ioBroker.Timeout,
+                stopTimer: timer => clearTimeout(timer as unknown as NodeJS.Timeout),
             },
             {
                 url: server.url,

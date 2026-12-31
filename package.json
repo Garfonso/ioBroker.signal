@@ -22,10 +22,11 @@
     "url": "git@github.com:Garfonso/ioBroker.signal.git"
   },
   "engines": {
-    "node": ">= 22"
+    "node": ">=22.19.0"
   },
   "dependencies": {
     "@iobroker/adapter-core": "^3.6.0",
+    "@iobroker/plugin-docker": "^1.5.1",
     "ws": "^8.23.4"
   },
   "devDependencies": {
@@ -52,6 +53,7 @@
     "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
     "build/",
     "www/",
+    "docker-compose.yaml",
     "io-package.json",
     "LICENSE"
   ],

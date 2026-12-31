@@ -330,5 +330,170 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.equal(answer.reason, 'NOT_CONNECTED');
             });
         });
+
+        suite('with ioBroker users and smart-text2command', getHarness => {
+            const SMART = 'system.adapter.smart-text2command.0';
+            const OPEN = 'signal.0.open';
+            const PROTECTED = 'signal.0.protected';
+            const CARL = { number: '+491700000004', uuid: '00000000-0000-4000-8000-000000000004', name: 'Carl' };
+            const DORA = { number: '+491700000005', uuid: '00000000-0000-4000-8000-000000000005', name: 'Dora' };
+            /** @type {import('@iobroker/testing/build/tests/integration/lib/harness').TestHarness} */
+            let harness;
+            /** @type {MockSignalServer} */
+            let server;
+            /** @type {any[]} */
+            const commands = [];
+
+            const sentTexts = () => server.bodies('POST', '/v2/send').map(body => [body.recipients[0], body.message]);
+            const valueOf = async (/** @type {string} */ id) => (await harness.states.getStateAsync(id))?.val;
+
+            before(async function () {
+                this.timeout(60000);
+                harness = getHarness();
+                server = new MockSignalServer({
+                    contacts: [ANNA, BEN, CARL, DORA].map(({ number, uuid, name }) => ({ number, uuid, name })),
+                });
+                await server.start();
+                const row = { enabled: true, receive: true, isDefault: false, systemMessages: false };
+                await harness.changeAdapterConfig('signal', {
+                    native: {
+                        url: server.url,
+                        text2command: 'smart-text2command.0',
+                        allowStates: true,
+                        users: [
+                            { ...row, name: 'Anna', id: ANNA.number },
+                            { ...row, name: 'Ben', id: BEN.number, iobrokerUser: 'system.user.guest' },
+                            { ...row, name: 'Carl', id: CARL.number, iobrokerUser: 'system.user.former' },
+                            { ...row, name: 'Dora', id: DORA.number, iobrokerUser: 'system.user.dora' },
+                        ],
+                    },
+                });
+                for (const [name, enabled] of Object.entries({ guest: true, former: false, dora: true })) {
+                    await harness.objects.setObjectAsync(`system.user.${name}`, {
+                        type: 'user',
+                        common: { name, enabled, password: '' },
+                        native: {},
+                    });
+                }
+                const users = await harness.objects.getObjectAsync('system.group.user');
+                assert.equal(users?.type, 'group');
+                users.common.members = ['system.user.former', 'system.user.dora'];
+                await harness.objects.setObjectAsync('system.group.user', users);
+                const viewers = structuredClone(users);
+                viewers.common.members = ['system.user.guest'];
+                viewers.common.acl.state.write = false;
+                await harness.objects.setObjectAsync('system.group.viewers', viewers);
+
+                for (const id of [OPEN, PROTECTED]) {
+                    await harness.objects.setObjectAsync(id, {
+                        type: 'state',
+                        common: { name: 'Test', type: 'number', role: 'level', read: true, write: true },
+                        native: {},
+                        ...(id === PROTECTED
+                            ? {
+                                  acl: {
+                                      owner: 'system.user.admin',
+                                      ownerGroup: 'system.group.administrator',
+                                      object: 0x664,
+                                      state: 0x664,
+                                  },
+                              }
+                            : {}),
+                    });
+                    await harness.states.setStateAsync(id, { val: 1, ack: true });
+                }
+
+                // answers like smart-text2command
+                await harness.states.setStateAsync(`${SMART}.alive`, { val: true, ack: true });
+                harness['dbConnection'].subscribeMessage(SMART);
+                harness.on('stateChange', (key, /** @type {any} */ state) => {
+                    if (key !== `messagebox.${SMART}` || state.command !== 'processText') {
+                        return;
+                    }
+                    commands.push(state);
+                    const { text, clarificationId } = state.message;
+                    harness['dbConnection'].pushMessage(
+                        state.from,
+                        /** @type {any} */ ({
+                            command: state.command,
+                            message: clarificationId
+                                ? { status: 'success', response: `${text}: 21 °C` }
+                                : { status: 'clarification', response: 'Which room?', clarification: { id: 'q1' } },
+                            from: SMART,
+                            callback: { ...state.callback, ack: true },
+                        }),
+                        () => {},
+                    );
+                });
+                await harness.startAdapterAndWait(true);
+            });
+
+            after(async () => {
+                await server.stop();
+            });
+
+            beforeEach(() => {
+                server.requests.length = 0;
+                commands.length = 0;
+            });
+
+            it('respects the permissions of the ioBroker user', async () => {
+                /**
+                 * @param {typeof ANNA} sender
+                 * @param {string} command
+                 * @returns {Promise<string>}
+                 */
+                const answerTo = async (sender, command) => {
+                    const count = sentTexts().length;
+                    server.emit(messageOf(sender, { message: `/state ${command}` }));
+                    await until('answer', () => sentTexts().length > count);
+                    return sentTexts()[count][1];
+                };
+                // the group of Ben may only read
+                assert.equal(await answerTo(BEN, PROTECTED), '1');
+                assert.equal(await valueOf('signal.0.communicate.requestIobrokerUser'), 'system.user.guest');
+                const refusal = await answerTo(BEN, `${OPEN} 2`);
+                assert.equal(await valueOf(OPEN), 1);
+
+                // the group of Dora may write, but not into this state
+                assert.equal(await answerTo(DORA, `${PROTECTED} 3`), refusal);
+                assert.equal(await valueOf(PROTECTED), 1);
+                assert.notEqual(await answerTo(DORA, `${OPEN} 3`), refusal);
+                assert.equal(await valueOf(OPEN), 3);
+
+                // Anna has the default user, who is the administrator
+                assert.notEqual(await answerTo(ANNA, `${PROTECTED} 4`), refusal);
+                assert.equal(await valueOf(PROTECTED), 4);
+            });
+
+            it('does nothing for a disabled ioBroker user', async () => {
+                const before = await valueOf('signal.0.communicate.request');
+                server.emit(messageOf(CARL, { message: `/state ${OPEN} 7` }));
+                server.emit(messageOf(CARL, { message: 'light on' }));
+                await until('answers', () => sentTexts().length === 2);
+                assert.equal(await valueOf(OPEN), 3);
+                assert.equal(await valueOf('signal.0.communicate.request'), before);
+                assert.deepEqual(commands, []);
+            });
+
+            it('talks to smart-text2command and names the ioBroker user', async () => {
+                server.emit(messageOf(BEN, { message: 'temperature' }));
+                await until('question', () => sentTexts().length === 1);
+                server.emit(messageOf(BEN, { message: 'kitchen' }));
+                await until('answer', () => sentTexts().length === 2);
+                assert.deepEqual(sentTexts(), [
+                    [BEN.uuid, 'Which room?'],
+                    [BEN.uuid, 'kitchen: 21 °C'],
+                ]);
+                assert.deepEqual(
+                    commands.map(c => [c.message.text, c.message.clarificationId, c.user]),
+                    [
+                        ['temperature', undefined, 'system.user.guest'],
+                        ['kitchen', 'q1', 'system.user.guest'],
+                    ],
+                );
+                assert.equal(commands[0].message.sessionId, commands[1].message.sessionId);
+            });
+        });
     },
 });
