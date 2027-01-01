@@ -195,6 +195,7 @@ class Signal extends utils.Adapter {
             return;
         }
         if (this.config.dockerEnabled) {
+            void this.registerDockerPort();
             await this.startContainer();
         }
         // null if the adapter was stopped in the meantime
@@ -216,6 +217,22 @@ class Signal extends utils.Adapter {
         return this.config.dockerEnabled
             ? dockerServerUrl(this.config.dockerBind, this.config.dockerPort)
             : this.config.url;
+    }
+
+    /** Reports the port of the container to js-controller 8 or newer, so that admin shows it as used. */
+    private async registerDockerPort(): Promise<void> {
+        if (!this.supportsFeature('CONTROLLER_USED_RESOURCES')) {
+            return;
+        }
+        // the defaults of docker-compose.yaml
+        const port = Number(this.config.dockerPort) || 8080;
+        const bind = this.config.dockerBind || '127.0.0.1';
+        try {
+            await this.registerUsedResource('tcpPort', { port, bind });
+        } catch (error) {
+            // the backend is gone if the adapter was stopped in the meantime
+            this.log[this.backend ? 'warn' : 'debug'](`Cannot report port ${port} as used: ${errorText(error)}`);
+        }
     }
 
     /** Lets the docker plugin start the container of docker-compose.yaml. */

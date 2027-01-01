@@ -43,6 +43,7 @@ There are two ways:
 If Docker is installed on the host of the instance, enable *Run the server in Docker* in the settings and save. The adapter downloads the image (about 600 MB), starts the container and connects to it. It uses [`@iobroker/plugin-docker`](https://github.com/ioBroker/plugin-docker), like other adapters that bring their own container.
 
 - *Address of the server*: with `127.0.0.1` only programs on the same host can reach the server. If ioBroker itself runs in a Docker container, `127.0.0.1` is usually the wrong address: select the one of the host.
+- *Port of the server*: with js-controller 8 or newer, admin shows this port as used by the instance.
 - *Update the server automatically*: looks for a new version at every start of the instance. Signal rejects old clients after about three months, so restart the instance once a month.
 - The keys of your account are in the Docker volume `iob_signal_0_data` (`0` is the number of the instance). The volume is marked for the backup of ioBroker, so treat these backups like a password.
 
@@ -204,6 +205,9 @@ Messages that are older than two minutes are not executed (adjustable), so "open
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+* (Garfonso) The port of the Docker container is reported to js-controller 8 or newer, so admin shows it as used
 
 ### 0.0.1 (2026-12-31)
 * (Garfonso) First release: sends texts, pictures, files and questions to Signal users and groups and receives their messages

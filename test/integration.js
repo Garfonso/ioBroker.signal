@@ -495,5 +495,62 @@ tests.integration(path.join(__dirname, '..'), {
                 assert.equal(commands[0].message.sessionId, commands[1].message.sessionId);
             });
         });
+
+        suite('with the server in Docker', getHarness => {
+            /** @type {import('@iobroker/testing/build/tests/integration/lib/harness').TestHarness} */
+            let harness;
+            /** @type {MockSignalServer} */
+            let server;
+            /** @type {any[]} */
+            const reported = [];
+
+            before(async function () {
+                this.timeout(60000);
+                harness = getHarness();
+                // takes the place of the container: the tests must not download the image
+                await harness.states.setStateAsync('system.adapter.signal.0.plugins.docker.enabled', {
+                    val: false,
+                    ack: true,
+                });
+                server = new MockSignalServer();
+                await server.start();
+                await harness.changeAdapterConfig('signal', {
+                    native: { dockerEnabled: true, dockerBind: '127.0.0.1', dockerPort: server.port },
+                });
+                // answers like the js-controller of the host, which does not run in the tests
+                const instance = await harness.objects.getObjectAsync('system.adapter.signal.0');
+                assert.equal(instance?.common.declareUsedResources, true);
+                const host = `system.host.${instance.common.host}`;
+                harness['dbConnection'].subscribeMessage(host);
+                harness.on('stateChange', (key, /** @type {any} */ message) => {
+                    if (key !== `messagebox.${host}` || message.command !== 'registerUsedResource') {
+                        return;
+                    }
+                    reported.push(message.message);
+                    harness['dbConnection'].pushMessage(
+                        message.from,
+                        /** @type {any} */ ({
+                            command: message.command,
+                            message: { result: 'ok', conflicts: [] },
+                            from: host,
+                            callback: { ...message.callback, ack: true },
+                        }),
+                        () => {},
+                    );
+                });
+                await harness.startAdapterAndWait(true);
+            });
+
+            after(async () => {
+                await server.stop();
+            });
+
+            it('reports the port of the container as used', async () => {
+                await until('the used port', () => reported.length);
+                assert.deepEqual(reported, [
+                    { type: 'tcpPort', data: { port: server.port, bind: '127.0.0.1' }, instance: 'signal.0' },
+                ]);
+            });
+        });
     },
 });

@@ -37,7 +37,7 @@ The admin interface is then available at http://localhost:8110/.
 | `docker-compose.yaml` | The container that the adapter runs with `@iobroker/plugin-docker` |
 | `test/lib/mockServer.js` | A small signal-cli-rest-api for the tests |
 
-The integration tests keep their js-controller in `<temporary folder>/test-iobroker.signal`. After a change of `native` in `io-package.json` delete the folder `iobroker-data` in it, otherwise the instance starts with the old default settings.
+The integration tests keep their js-controller in `<temporary folder>/test-iobroker.signal`. After a change of `common` or `native` in `io-package.json` delete the folder `iobroker-data` in it, otherwise the instance starts with the old default settings.
 
 ## Another backend
 

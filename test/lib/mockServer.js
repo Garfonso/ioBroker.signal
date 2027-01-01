@@ -13,6 +13,7 @@ class MockSignalServer {
     constructor(options = {}) {
         this.mode = options.mode || 'json-rpc';
         this.url = '';
+        this.port = 0;
         this.receivePath = '';
         /** @type {(string | { number: string; aci: string })[]} */
         this.accounts = options.accounts || [{ number: '+491700000001', aci: '00000000-0000-4000-8000-000000000001' }];
@@ -39,6 +40,7 @@ class MockSignalServer {
     async start() {
         await new Promise(resolve => this.server.listen(0, '127.0.0.1', () => resolve(undefined)));
         const address = /** @type {import('node:net').AddressInfo} */ (this.server.address());
+        this.port = address.port;
         this.url = `http://127.0.0.1:${address.port}`;
     }
 

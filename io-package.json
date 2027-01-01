@@ -3,6 +3,19 @@
         "name": "signal",
         "version": "0.0.1",
         "news": {
+            "0.0.2": {
+                "en": "The port of the Docker container is reported to js-controller 8 or newer, so admin shows it as used",
+                "de": "Der Port des Docker-Containers wird an js-controller ab Version 8 gemeldet, sodass admin ihn als belegt anzeigt",
+                "ru": "Порт контейнера Docker сообщается js-controller версии 8 и новее, поэтому admin показывает его как занятый",
+                "pt": "A porta do contêiner Docker é informada ao js-controller 8 ou mais recente, para que o admin a mostre como ocupada",
+                "nl": "De poort van de Docker-container wordt gemeld aan js-controller 8 of nieuwer, zodat admin deze als bezet toont",
+                "fr": "Le port du conteneur Docker est signalé à js-controller 8 ou plus récent, afin qu'admin l'affiche comme occupé",
+                "it": "La porta del container Docker viene segnalata a js-controller 8 o versioni successive, in modo che admin la mostri come occupata",
+                "es": "El puerto del contenedor Docker se comunica a js-controller 8 o posterior, para que admin lo muestre como ocupado",
+                "pl": "Port kontenera Docker jest zgłaszany do js-controller w wersji 8 lub nowszej, dzięki czemu admin pokazuje go jako zajęty",
+                "uk": "Порт контейнера Docker повідомляється js-controller версії 8 або новішої, тому admin показує його як зайнятий",
+                "zh-cn": "Docker 容器的端口会报告给 js-controller 8 或更高版本，因此 admin 会将其显示为已占用"
+            },
             "0.0.1": {
                 "en": "First release: sends texts, pictures, files and questions to Signal users and groups and receives their messages\nioBroker can be controlled from the chat with text2command, smart-text2command, the assistant or `/state`\nNeeds a signal-cli-rest-api server. The adapter can run it in Docker",
                 "de": "Erste Version: sendet Texte, Bilder, Dateien und Fragen an Signal-Benutzer und -Gruppen und empfängt ihre Nachrichten\nioBroker lässt sich aus dem Chat mit text2command, smart-text2command, dem Assistenten oder `/state` steuern\nBenötigt einen signal-cli-rest-api-Server. Der Adapter kann ihn in Docker ausführen",
@@ -91,6 +104,7 @@
             "health": true
         },
         "stopTimeout": 15000,
+        "declareUsedResources": true,
         "plugins": {
             "docker": {
                 "iobDockerComposeFiles": [
