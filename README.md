@@ -205,8 +205,7 @@ Messages that are older than two minutes are not executed (adjustable), so "open
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
-
-### **WORK IN PROGRESS**
+### 0.0.2 (2027-01-01)
 * (Garfonso) The port of the Docker container is reported to js-controller 8 or newer, so admin shows it as used
 
 ### 0.0.1 (2026-12-31)

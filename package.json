@@ -1,6 +1,6 @@
 {
   "name": "iobroker.signal",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Send and receive Signal messages via signal-cli-rest-api",
   "author": {
     "name": "Garfonso",
